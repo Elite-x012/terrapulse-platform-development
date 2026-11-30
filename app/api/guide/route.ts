@@ -10,14 +10,42 @@ const systemPrompts: Record<string, string> = {
 }
 
 function fallbackAnswer(mode: string, message: string, context: Record<string, unknown>) {
-  const sampleCount = Array.isArray(context.sites) ? context.sites.length : 0
-  const preliminary = Array.isArray(context.sites)
-    ? context.sites.filter((site) => typeof site === 'object' && site !== null && 'recordings' in site && Number(site.recordings) < 3).length
-    : 0
+  const sites = Array.isArray(context.sites)
+    ? context.sites.filter((site): site is Record<string, unknown> => typeof site === 'object' && site !== null)
+    : []
+  const preliminary = sites.filter((site) => Number(site.recordings) < 3).length
+  const rankedSites = sites.map((site) => ({
+    name: String(site.name ?? 'Sample site'),
+    recordings: Number(site.recordings ?? 0),
+    index: Number(site.illustrativeAcousticActivityIndex ?? site.index),
+  })).filter((site) => Number.isFinite(site.index)).sort((a, b) => b.index - a.index)
+  const highestSite = rankedSites[0]
 
-  if (mode === 'nature') return `A useful place to start is with habitat: forests, farms, wetlands and gardens support different communities of life. Sound recordings can offer clues, but a quiet recording is not proof that species are absent; weather, season and background noise all matter.\n\nTry this: compare the same place at two different times of day and write down the conditions.\n\nDemo insight: ${sampleCount} example sites are shown in the map. These are educational sample points, not confirmed surveys.`
+  if (mode === 'nature') return `A useful place to start is with habitat: forests, farms, wetlands and gardens support different communities of life. Sound recordings can offer clues, but a quiet recording is not proof that species are absent; weather, season and background noise all matter.\n\nTry this: compare the same place at two different times of day and write down the conditions.\n\nDemo insight: ${sites.length} example sites are shown in the map. These are educational sample points, not confirmed surveys.`
   if (mode === 'guide') return `You’re on ${String(context.page ?? 'Greenova')}. Use the top navigation to open the Nature map for sample habitat points, Learn for conservation explainers, or Greenova AI to evaluate a business idea. The home page includes the sound lab and marketplace.\n\nWhat would you like to find?`
-  return `Opportunity\nStart with a small, locally tested nature-positive pilot connected to an existing community, producer group or buyer rather than investing in infrastructure first.\n\nAssumptions to test\nValidate buyer demand, operating costs, reliable supply and who benefits with local interviews. This demo does not include verified market or financial data.\n\nRisks & compliance questions\n${preliminary ? `${preliminary} example map site(s) have fewer than three sample recordings, so their activity patterns are preliminary. ` : ''}Your scenario (“${message.slice(0, 120)}”) may involve land use, environmental assessment, business registration or sector permits depending on the activity and location. These are questions to investigate—not confirmed violations.\n\nNext steps\nDescribe the district and activity, list the evidence you have, then check current requirements with the responsible Rwanda government office or qualified local counsel. No legal or financial conclusion can be made from this demo.`
+
+  const idea = `${String(context.businessIdea ?? '')} ${message}`.toLowerCase()
+  const opportunity = /coffee|agroforest|shade tree|seedling|grower/.test(idea)
+    ? 'Test a cooperative-led shade-coffee or native-tree nursery pilot with existing growers before expanding.'
+    : /wetland|water|river|irrigat/.test(idea)
+      ? 'Explore a community-led wetland or watershed stewardship service, starting with landholder consent and a clearly identified funder.'
+      : /waste|compost|organic/.test(idea)
+        ? 'Test a small organic-waste collection and compost pilot with nearby farms or institutions before buying equipment.'
+        : /tourism|tour|wildlife|bird/.test(idea)
+          ? 'Explore community-owned nature interpretation or birding experiences, with visitor demand and habitat safeguards tested first.'
+          : 'Start with a small, locally tested nature-positive pilot connected to an existing community, producer group or buyer.'
+  const complianceQuestions = [
+    /wetland|water|river|irrigat/.test(idea) && 'water access, wetland boundaries and land-use approval',
+    /forest|tree|land|farm|coffee|agroforest/.test(idea) && 'land rights, land-use requirements and any environmental review',
+    /tourism|tour|wildlife|bird/.test(idea) && 'tourism requirements and rules for activity near protected habitats',
+    /food|coffee|honey|crop|produce/.test(idea) && 'business registration and applicable food or product standards',
+  ].filter(Boolean)
+  const compliance = complianceQuestions.length ? complianceQuestions.join('; ') : 'business registration, land use and any sector-specific permits'
+  const topSiteSummary = highestSite
+    ? `Highest illustrative acoustic activity index: ${highestSite.index} at ${highestSite.name} (${highestSite.recordings} sample recordings). This is not a biodiversity measure or evidence of customer demand.`
+    : 'No usable site measurements were supplied.'
+
+  return `Opportunity\n${opportunity}\n\nWhat to test\nInterview potential buyers and producers about demand, operating costs, reliable supply and how benefits are shared. No verified market or financial data is connected to this demo.\n\nData & evidence gaps\n${topSiteSummary} ${preliminary ? `${preliminary} example site(s) have fewer than three recordings, so those patterns are preliminary.` : ''}\n\nPotential compliance questions\nDepending on the exact activity and location, check ${compliance} with the responsible Rwanda government office or qualified local counsel. These are prompts to verify—not findings that a rule was broken. No official rules, permits or project documents are connected here.\n\nNext steps\nAdd the district, gather local evidence and confirm current requirements before investing. This is not legal, financial or investment advice.`
 }
 
 export async function POST(request: Request) {
