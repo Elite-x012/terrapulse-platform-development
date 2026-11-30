@@ -1,6 +1,7 @@
 import { Analytics } from '@vercel/analytics/next'
 import type { Metadata, Viewport } from 'next'
 import './globals.css'
+import { SiteGuide } from '@/components/site-guide'
 
 export const metadata: Metadata = {
   title: 'Greenova | Where Nature Meets Opportunity',
@@ -28,8 +29,8 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   colorScheme: 'light dark',
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: 'white' },
-    { media: '(prefers-color-scheme: dark)', color: 'black' },
+    { media: '(prefers-color-scheme: light)', color: '#f7f6f1' },
+    { media: '(prefers-color-scheme: dark)', color: '#123d2a' },
   ],
 }
 
@@ -42,6 +43,7 @@ export default function RootLayout({
     <html lang="en">
       <body className="antialiased">
         {children}
+        <SiteGuide />
         {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>
     </html>
