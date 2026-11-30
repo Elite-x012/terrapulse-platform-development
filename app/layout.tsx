@@ -4,9 +4,9 @@ import './globals.css'
 import { SiteGuide } from '@/components/site-guide'
 
 export const metadata: Metadata = {
-  title: 'Greenova | Where Nature Meets Opportunity',
-  description: 'Discover biodiversity, support forest-friendly products, and unlock sustainable business opportunities with environmental intelligence.',
-  generator: 'Greenova',
+  title: 'BioValue RW | Environmental Intelligence',
+  description: 'Turn environmental observations into action with community reporting, ecosystem learning and conservation intelligence for Rwanda.',
+  generator: 'BioValue RW',
   icons: {
     icon: [
       {
